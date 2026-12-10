@@ -53,7 +53,7 @@ flate2 = "1"
 rayon = "1"
 reqwest = { version = "0.13", features = ["blocking"] }
 tar = "0.4.16"
-walkdir = "2.3.2"
+walkdir = "3"
 
 [[bench]]
 name = "rust"
