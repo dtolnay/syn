@@ -680,7 +680,8 @@ spanless_eq_enum!(ExprKind; Array(0) ConstBlock(0) Call(0 1) MethodCall(0)
     Range(0 1 2) Path(0 1) AddrOf(0 1 2) Break(0 1) Continue(0) Ret(0)
     InlineAsm(0) OffsetOf(0 1) RawHandle(0) MacCall(0) Struct(0) Repeat(0 1)
     Paren(0) Try(0) Yield(0) Yeet(0) Become(0) IncludedBytes(0) FormatArgs(0)
-    UnsafeBinderCast(0 1 2) Gca(0) Rescope(0 1 2) Err(0) Dummy);
+    ViewProjection(0 1) UnsafeBinderCast(0 1 2) Gca(0) Rescope(0 1 2) Err(0)
+    Dummy);
 spanless_eq_enum!(InlineAsmOperand; In(reg expr) Out(reg late expr)
     InOut(reg late expr) SplitInOut(reg late in_expr out_expr) Const(anon_const)
     Sym(sym) Label(block));
