@@ -389,11 +389,6 @@ static EXCLUDE_FILES: &[&str] = &[
     "tests/ui/supertrait-shadowing/out-of-scope.rs",
     "tests/ui/supertrait-shadowing/type-dependent.rs",
 
-    // TODO: const block in path argument: `T: Trait<const { ... }>`
-    // https://github.com/dtolnay/syn/issues/1985
-    "tests/ui/const-generics/mgca/higher-ranked-lts-good.rs",
-    "tests/ui/traits/associated_type_bound/generic-const-args-default.rs",
-
     // TODO: item-level const blocks
     // https://github.com/dtolnay/syn/issues/1986
     "src/tools/rustfmt/tests/source/const-block-items.rs",
