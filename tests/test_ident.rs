@@ -4,7 +4,7 @@ use syn::Result;
 
 #[track_caller]
 fn parse(s: &str) -> Result<Ident> {
-    syn::parse2(TokenStream::from_str(s).unwrap())
+    syn::parse2(TokenStream::from_str(s)?)
 }
 
 #[track_caller]
