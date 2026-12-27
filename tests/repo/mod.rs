@@ -394,16 +394,6 @@ static EXCLUDE_FILES: &[&str] = &[
     "tests/ui/const-generics/mgca/higher-ranked-lts-good.rs",
     "tests/ui/traits/associated_type_bound/generic-const-args-default.rs",
 
-    // TODO: item-level const blocks
-    // https://github.com/dtolnay/syn/issues/1986
-    "src/tools/rustfmt/tests/source/const-block-items.rs",
-    "src/tools/rustfmt/tests/target/const-block-items.rs",
-    "tests/ui/consts/const-block-items/assert-pass.rs",
-    "tests/ui/consts/const-block-items/hir.rs",
-    "tests/ui/parser/const-block-items/attrs.rs",
-    "tests/ui/parser/const-block-items/mod-in-fn.rs",
-    "tests/ui/parser/const-block-items/pub.rs",
-
     // TODO: mut-restricted fields
     // https://github.com/dtolnay/syn/issues/1987
     "src/tools/rustfmt/tests/source/mut-restriction.rs",

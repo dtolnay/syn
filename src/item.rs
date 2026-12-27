@@ -1288,6 +1288,9 @@ pub(crate) mod parsing {
                     }
                     _ => Ok(Item::Verbatim(verbatim::between(begin, input.cursor()))),
                 }
+            } else if lookahead.peek(token::Brace) {
+                input.parse::<Block>()?;
+                Ok(Item::Verbatim(verbatim::between(begin, input.cursor())))
             } else if lookahead.peek(Token![trait])
                 || (lookahead.peek(Token![unsafe]) && !input.peek2(Token![impl]))
                 || lookahead.peek(Token![auto])

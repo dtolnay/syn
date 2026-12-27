@@ -372,3 +372,17 @@ fn test_nested_receiver_classification() {
 
     let _ = syn::parse2::<syn::File>(tokens);
 }
+
+#[test]
+fn test_const_block_item() {
+    let tokens = quote! {
+        #[cfg(any())]
+        pub const { assert!(true); }
+    };
+    let item: Item = syn::parse2(tokens.clone()).unwrap();
+    match item {
+        Item::Verbatim(parsed) => assert_eq!(parsed.to_string(), tokens.to_string()),
+        _ => panic!(),
+    }
+    assert!(syn::parse2::<Item>(quote!(const { let = 0; })).is_err());
+}
