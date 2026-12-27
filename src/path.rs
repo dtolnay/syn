@@ -319,7 +319,7 @@ pub(crate) mod parsing {
                 return Ok(GenericArgument::Lifetime(Lifetime::parse_any(input)?));
             }
 
-            if input.peek(Lit) || input.peek(token::Brace) {
+            if peek_const_argument(input) {
                 return const_argument(input).map(GenericArgument::Const);
             }
 
@@ -343,7 +343,7 @@ pub(crate) mod parsing {
                             PathArguments::AngleBracketed(arguments) => Some(arguments),
                             PathArguments::Parenthesized(_) => unreachable!(),
                         };
-                        return if input.peek(Lit) || input.peek(token::Brace) {
+                        return if peek_const_argument(input) {
                             Ok(GenericArgument::AssocConst(AssocConst {
                                 ident,
                                 generics,
@@ -405,6 +405,12 @@ pub(crate) mod parsing {
         }
     }
 
+    fn peek_const_argument(input: ParseStream) -> bool {
+        input.peek(Lit)
+            || input.peek(token::Brace)
+            || input.peek(Token![const]) && input.peek2(token::Brace)
+    }
+
     pub(crate) fn const_argument(input: ParseStream) -> Result<Expr> {
         let lookahead = input.lookahead1();
 
@@ -422,9 +428,12 @@ pub(crate) mod parsing {
             }));
         }
 
-        if input.peek(token::Brace) {
+        if input.peek(token::Brace) || input.peek(Token![const]) && input.peek2(token::Brace) {
             #[cfg(feature = "full")]
             {
+                if input.peek(Token![const]) {
+                    return input.parse().map(Expr::Const);
+                }
                 let block: ExprBlock = input.parse()?;
                 return Ok(Expr::Block(block));
             }
@@ -432,6 +441,7 @@ pub(crate) mod parsing {
             #[cfg(not(feature = "full"))]
             {
                 let begin = input.cursor();
+                input.parse::<Option<Token![const]>>()?;
                 let content;
                 braced!(content in input);
                 content.parse::<Expr>()?;

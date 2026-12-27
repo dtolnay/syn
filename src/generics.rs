@@ -1473,6 +1473,9 @@ pub(crate) mod printing {
             #[cfg(feature = "full")]
             Expr::Block(expr) => expr.to_tokens(tokens),
 
+            #[cfg(feature = "full")]
+            Expr::Const(expr) if expr.attrs.is_empty() => expr.to_tokens(tokens),
+
             #[cfg(not(feature = "full"))]
             Expr::Verbatim(expr) => expr.to_tokens(tokens),
 

@@ -115,3 +115,17 @@ fn parse_parenthesized_path_arguments_with_disambiguator() {
     }
     "#);
 }
+
+#[test]
+fn const_block_arguments() {
+    let tokens = quote! {
+        trait Example<const N: usize = const { 1 + 1 }>
+        where
+            Self: Trait<const { let _: for<'a> fn(&'a ()); 1 }, K = const { 2 }>,
+        {}
+    };
+    let item: syn::ItemTrait = syn::parse2(tokens.clone()).unwrap();
+    let param = item.generics.const_params().next().unwrap();
+    assert!(matches!(param.default, Some((_, Expr::Const(_)))));
+    assert_eq!(item.to_token_stream().to_string(), tokens.to_string());
+}
