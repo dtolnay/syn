@@ -1419,7 +1419,7 @@ pub(crate) mod parsing {
         allow_struct: AllowStruct,
         base: Precedence,
     ) -> Result<Expr> {
-        loop {
+        while !is_expr_terminator(input) {
             let ahead = input.fork();
             if let Expr::Range(_) = lhs {
                 // A range cannot be the left-hand side of another binary operator.
@@ -1497,7 +1497,7 @@ pub(crate) mod parsing {
 
     #[cfg(not(feature = "full"))]
     fn parse_expr(input: ParseStream, mut lhs: Expr, base: Precedence) -> Result<Expr> {
-        loop {
+        while !is_expr_terminator(input) {
             let ahead = input.fork();
             if let Ok(op) = ahead.parse::<BinOp>() {
                 let precedence = Precedence::of_binop(&op);
@@ -1575,8 +1575,15 @@ pub(crate) mod parsing {
         Ok(Box::new(rhs))
     }
 
+    // Avoid forking and trying every binary operator at common expression boundaries.
+    fn is_expr_terminator(input: ParseStream) -> bool {
+        input.is_empty() || input.peek(Token![,]) || input.peek(Token![;])
+    }
+
     fn peek_precedence(input: ParseStream) -> Precedence {
-        if let Ok(op) = input.fork().parse() {
+        if is_expr_terminator(input) {
+            Precedence::MIN
+        } else if let Ok(op) = input.fork().parse() {
             Precedence::of_binop(&op)
         } else if input.peek(Token![=]) && !input.peek(Token![=>]) {
             Precedence::Assign
@@ -3003,9 +3010,7 @@ pub(crate) mod parsing {
         allow_struct: AllowStruct,
     ) -> Result<Option<Box<Expr>>> {
         if matches!(limits, RangeLimits::HalfOpen(_))
-            && (input.is_empty()
-                || input.peek(Token![,])
-                || input.peek(Token![;])
+            && (is_expr_terminator(input)
                 || input.peek(Token![.]) && !input.peek(Token![..])
                 || input.peek(Token![?])
                 || input.peek(Token![=>])
