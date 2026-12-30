@@ -3010,7 +3010,8 @@ pub(crate) mod parsing {
                 || input.peek(Token![&=])
                 || input.peek(Token![|=])
                 || input.peek(Token![<<=])
-                || input.peek(Token![as]))
+                || input.peek(Token![as])
+                || input.peek(Token![else]))
         {
             Ok(None)
         } else {

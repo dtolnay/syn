@@ -201,6 +201,16 @@ fn test_let_else() {
 }
 
 #[test]
+fn test_let_else_range() {
+    for stmt in [
+        "let _ = .. else { return };",
+        "let _ = 0.. else { return };",
+    ] {
+        syn::parse_str::<Stmt>(stmt).unwrap();
+    }
+}
+
+#[test]
 fn test_macros() {
     let tokens = quote! {
         fn main() {
