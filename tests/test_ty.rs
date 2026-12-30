@@ -355,6 +355,29 @@ fn test_trailing_plus() {
 }
 
 #[test]
+fn test_parenthesize_pointee_bounds() {
+    fn check(elem: Type, expected: &Type) {
+        let mut ty: syn::TypeReference = parse_quote!(&T);
+        *ty.elem = elem;
+        let printed = ty.to_token_stream();
+        assert_eq!(syn::parse2::<Type>(printed).unwrap(), *expected);
+    }
+
+    check(parse_quote!(dyn A + Send), &parse_quote!(&(dyn A + Send)));
+    check(parse_quote!(impl A + 'a), &parse_quote!(&(impl A + 'a)));
+    #[rustfmt::skip]
+    check(parse_quote!(dyn A +), &parse_quote!(&(dyn A +)));
+    check(parse_quote!(dyn A), &parse_quote!(&dyn A));
+    check(parse_quote!((dyn A + Send)), &parse_quote!(&(dyn A + Send)));
+
+    let mut ptr: syn::TypePtr = parse_quote!(*const T);
+    *ptr.elem = parse_quote!(dyn A + Send);
+    let expected: Type = parse_quote!(*const (dyn A + Send));
+    let printed = ptr.to_token_stream();
+    assert_eq!(syn::parse2::<Type>(printed).unwrap(), expected);
+}
+
+#[test]
 fn test_tuple_comma() {
     let mut expr = TypeTuple {
         attrs: Vec::new(),
