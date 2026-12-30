@@ -1135,8 +1135,9 @@ mod printing {
     use crate::attr::FilterAttrs;
     use crate::path;
     use crate::path::printing::PathStyle;
+    use crate::token;
     use crate::ty::{
-        Abi, FnPtrVariadic, NamedArg, PointerMutability, ReturnType, TypeArray, TypeFnPtr,
+        Abi, FnPtrVariadic, NamedArg, PointerMutability, ReturnType, Type, TypeArray, TypeFnPtr,
         TypeGroup, TypeImplTrait, TypeInfer, TypeMacro, TypeNever, TypeParen, TypePath, TypePtr,
         TypeReference, TypeSlice, TypeTraitObject, TypeTuple,
     };
@@ -1168,7 +1169,7 @@ mod printing {
         fn to_tokens(&self, tokens: &mut TokenStream) {
             self.star_token.to_tokens(tokens);
             self.mutability.to_tokens(tokens);
-            self.elem.to_tokens(tokens);
+            print_pointee(&self.elem, tokens);
         }
     }
 
@@ -1178,7 +1179,7 @@ mod printing {
             self.and_token.to_tokens(tokens);
             self.lifetime.to_tokens(tokens);
             self.mutability.to_tokens(tokens);
-            self.elem.to_tokens(tokens);
+            print_pointee(&self.elem, tokens);
         }
     }
 
@@ -1332,6 +1333,21 @@ mod printing {
                 PointerMutability::Const(const_token) => const_token.to_tokens(tokens),
                 PointerMutability::Mut(mut_token) => mut_token.to_tokens(tokens),
             }
+        }
+    }
+
+    fn print_pointee(elem: &Type, tokens: &mut TokenStream) {
+        let needs_parens = match elem {
+            Type::TraitObject(TypeTraitObject { bounds, .. })
+            | Type::ImplTrait(TypeImplTrait { bounds, .. }) => {
+                bounds.len() > 1 || bounds.trailing_punct()
+            }
+            _ => false,
+        };
+        if needs_parens {
+            token::Paren::default().surround(tokens, |tokens| elem.to_tokens(tokens));
+        } else {
+            elem.to_tokens(tokens);
         }
     }
 }
