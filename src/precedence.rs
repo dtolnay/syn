@@ -135,7 +135,6 @@ impl Precedence {
             | Expr::If(ExprIf { attrs, .. })
             | Expr::Index(ExprIndex { attrs, .. })
             | Expr::Infer(ExprInfer { attrs, .. })
-            | Expr::Lit(ExprLit { attrs, .. })
             | Expr::Loop(ExprLoop { attrs, .. })
             | Expr::Macro(ExprMacro { attrs, .. })
             | Expr::Match(ExprMatch { attrs, .. })
@@ -149,6 +148,17 @@ impl Precedence {
             | Expr::Tuple(ExprTuple { attrs, .. })
             | Expr::Unsafe(ExprUnsafe { attrs, .. })
             | Expr::While(ExprWhile { attrs, .. }) => prefix_attrs(attrs),
+
+            // A negative literal such as `-1` starts with a prefix `-`, so it binds like a
+            // unary expression: `-1.abs()` is `-(1.abs())`, and `(-1).abs()` needs parens.
+            #[cfg(feature = "full")]
+            Expr::Lit(ExprLit { attrs, lit }) => {
+                if is_negative_lit(lit) {
+                    Precedence::Prefix
+                } else {
+                    prefix_attrs(attrs)
+                }
+            }
 
             #[cfg(not(feature = "full"))]
             Expr::Array(_)
@@ -207,4 +217,15 @@ impl PartialOrd for Precedence {
         let other = *other as u8;
         Some(this.cmp(&other))
     }
+}
+
+#[cfg(all(feature = "printing", feature = "full"))]
+fn is_negative_lit(lit: &crate::lit::Lit) -> bool {
+    use crate::lit::Lit;
+    let token = match lit {
+        Lit::Int(lit) => lit.token(),
+        Lit::Float(lit) => lit.token(),
+        _ => return false,
+    };
+    crate::alloc::string::ToString::to_string(&token).starts_with('-')
 }
