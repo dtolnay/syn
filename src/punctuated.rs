@@ -520,10 +520,11 @@ where
     P: Default,
 {
     fn extend<I: IntoIterator<Item = Pair<T, P>>>(&mut self, i: I) {
-        if !self.empty_or_trailing() {
+        let mut pairs = i.into_iter().peekable();
+        if !self.empty_or_trailing() && pairs.peek().is_some() {
             self.push_punct(P::default());
         }
-        do_extend(self, i.into_iter());
+        do_extend(self, pairs);
     }
 }
 

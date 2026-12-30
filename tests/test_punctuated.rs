@@ -51,6 +51,20 @@ fn pairs() {
 }
 
 #[test]
+fn extend_pairs() {
+    let mut p: Punctuated<_, Token![,]> = punctuated!(1, 2);
+
+    let empty = Punctuated::<i32, Token![,]>::new();
+    p.extend(empty.into_pairs());
+    assert!(!p.trailing_punct());
+
+    let more: Punctuated<_, Token![,]> = punctuated!(3, 4);
+    p.extend(more.into_pairs());
+    assert!(!p.trailing_punct());
+    assert!(p.into_iter().eq([1, 2, 3, 4]));
+}
+
+#[test]
 fn iter() {
     let mut p: Punctuated<_, Token![,]> = punctuated!(2, 3, 4);
 
