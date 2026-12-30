@@ -9,9 +9,13 @@ use crate::expr::{
     ExprMatch, ExprMethodCall, ExprParen, ExprPath, ExprRepeat, ExprReturn, ExprStruct, ExprTry,
     ExprTryBlock, ExprTuple, ExprUnsafe, ExprWhile, ExprYield,
 };
+#[cfg(feature = "printing")]
+use crate::lit::Lit;
 use crate::op::BinOp;
 #[cfg(all(feature = "printing", feature = "full"))]
 use crate::ty::ReturnType;
+#[cfg(feature = "printing")]
+use alloc::string::ToString as _;
 use core::cmp::Ordering;
 
 // Reference: https://doc.rust-lang.org/reference/expressions.html#expression-precedence
@@ -224,12 +228,11 @@ impl PartialOrd for Precedence {
 }
 
 #[cfg(feature = "printing")]
-fn is_negative_lit(lit: &crate::lit::Lit) -> bool {
-    use crate::lit::Lit;
+fn is_negative_lit(lit: &Lit) -> bool {
     let token = match lit {
         Lit::Int(lit) => lit.token(),
         Lit::Float(lit) => lit.token(),
         _ => return false,
     };
-    crate::alloc::string::ToString::to_string(&token).starts_with('-')
+    token.to_string().starts_with('-')
 }
