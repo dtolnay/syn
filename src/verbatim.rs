@@ -4,7 +4,7 @@ use crate::ext::{IdentExt as _, TokenStreamExt as _};
 use crate::ident::parsing::accept_as_ident;
 use crate::parse::ParseStream;
 use crate::token;
-use alloc::string::ToString;
+use alloc::string::ToString as _;
 use core::cmp::Ordering;
 use proc_macro2::{Delimiter, Ident, TokenStream};
 

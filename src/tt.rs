@@ -1,4 +1,4 @@
-use alloc::string::ToString;
+use alloc::string::ToString as _;
 use core::hash::{Hash, Hasher};
 use proc_macro2::{Delimiter, Spacing, TokenStream, TokenTree};
 

@@ -142,7 +142,7 @@ pub(crate) mod parsing {
     use crate::ident;
     use crate::lifetime::Lifetime;
     use crate::parse::{Parse, ParseStream};
-    use alloc::string::ToString;
+    use alloc::string::ToString as _;
 
     #[cfg_attr(docsrs, doc(cfg(feature = "parsing")))]
     impl Parse for Lifetime {

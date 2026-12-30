@@ -1313,7 +1313,7 @@ pub(crate) mod parsing {
     use crate::verbatim;
     use alloc::boxed::Box;
     use alloc::format;
-    use alloc::string::ToString;
+    use alloc::string::ToString as _;
     use alloc::vec::Vec;
     use core::mem;
     #[cfg(feature = "full")]

@@ -4,7 +4,7 @@
 #[cfg(any(feature = "derive", feature = "full"))]
 use crate::tt::TokenStreamHelper;
 #[cfg(feature = "extra-traits")]
-use alloc::string::ToString;
+use alloc::string::ToString as _;
 use core::hash::{Hash, Hasher};
 #[cfg(any(feature = "derive", feature = "full"))]
 #[cfg_attr(docsrs, doc(cfg(feature = "extra-traits")))]

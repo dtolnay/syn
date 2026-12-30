@@ -1003,7 +1003,7 @@ pub use crate::gen::visit_mut;
 pub mod __private;
 
 #[cfg(all(feature = "parsing", feature = "full"))]
-use alloc::string::ToString;
+use alloc::string::ToString as _;
 
 /// Parse tokens of source code into the chosen syntax tree node.
 ///

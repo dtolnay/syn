@@ -4,7 +4,7 @@
 #[cfg(any(feature = "derive", feature = "full"))]
 use crate::tt::TokenStreamHelper;
 #[cfg(feature = "extra-traits")]
-use alloc::string::ToString;
+use alloc::string::ToString as _;
 #[cfg(any(feature = "derive", feature = "full"))]
 #[cfg_attr(docsrs, doc(cfg(feature = "extra-traits")))]
 impl Eq for crate::Abi {}

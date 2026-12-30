@@ -54,7 +54,7 @@ pub(crate) mod parsing {
     use crate::error::Result;
     use crate::parse::{Parse, ParseStream};
     use crate::token::Token;
-    use alloc::string::ToString;
+    use alloc::string::ToString as _;
     use proc_macro2::Ident;
 
     pub(crate) fn accept_as_ident(repr: &str) -> bool {

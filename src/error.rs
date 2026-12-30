@@ -4,7 +4,7 @@ use crate::ext::{PunctExt as _, TokenStreamExt as _};
 use crate::thread::ThreadBound;
 #[cfg(feature = "parsing")]
 use alloc::format;
-use alloc::string::{String, ToString};
+use alloc::string::{String, ToString as _};
 use alloc::vec;
 use alloc::vec::Vec;
 use core::fmt::{self, Debug, Display};

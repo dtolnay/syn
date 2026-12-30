@@ -12,7 +12,7 @@ use crate::parse::Peek;
 use crate::sealed::lookahead;
 #[cfg(feature = "parsing")]
 use crate::token::CustomToken;
-use alloc::string::ToString;
+use alloc::string::ToString as _;
 use core::iter;
 use proc_macro2::{Ident, Punct, Spacing, Span, TokenStream, TokenTree};
 

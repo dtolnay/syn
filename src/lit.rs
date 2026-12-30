@@ -9,7 +9,7 @@ use alloc::boxed::Box;
 use alloc::ffi::CString;
 #[cfg(feature = "parsing")]
 use alloc::format;
-use alloc::string::{String, ToString};
+use alloc::string::{String, ToString as _};
 use alloc::vec::Vec;
 use core::ffi::CStr;
 use core::fmt::{self, Display};
@@ -826,7 +826,7 @@ pub(crate) mod parsing {
     use crate::token::{self, Token};
     use alloc::boxed::Box;
     use alloc::rc::Rc;
-    use alloc::string::ToString;
+    use alloc::string::ToString as _;
     use core::cell::Cell;
     use proc_macro2::{Literal, Punct, Span};
 
@@ -1098,7 +1098,7 @@ mod value {
     use alloc::borrow::ToOwned;
     use alloc::boxed::Box;
     use alloc::ffi::CString;
-    use alloc::string::{String, ToString};
+    use alloc::string::{String, ToString as _};
     use alloc::vec::Vec;
     use core::char;
     use core::ops::{Index, RangeFrom};
