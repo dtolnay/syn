@@ -17,7 +17,7 @@ use proc_macro2::{Delimiter, Group, Literal, Span, TokenStream, TokenTree};
 use quote::ToTokens;
 use std::ffi::CStr;
 use std::str::FromStr;
-use syn::{Lit, LitFloat, LitInt, LitStr};
+use syn::{Expr, Item, Lit, LitByteStr, LitCStr, LitFloat, LitInt, LitStr};
 
 #[track_caller]
 fn lit(s: &str) -> Lit {
@@ -66,10 +66,23 @@ fn strings() {
         "\"escaped newline\\\n \x0C unsupported whitespace\"",
         "escaped newline\x0C unsupported whitespace",
     );
+    test_string(
+        "\"contains\r\nnewlines\\\r\nescaped newlines\"",
+        "contains\nnewlinesescaped newlines",
+    );
     test_string("r\"raw\nstring\\\nhere\"", "raw\nstring\\\nhere");
+    test_string("r\"raw\r\nstring\\\r\nhere\"", "raw\nstring\\\nhere");
+    test_string("r#\"raw\r\nstring\"#", "raw\nstring");
+    test_string("r\"\"", "");
+    test_string("r#\"\"#", "");
+    test_string("r\"\r\n\"", "\n");
+    test_string("r\"\r\n\r\n\"", "\n\n");
+    test_string("r\"\r\na\r\n\"", "\na\n");
+    test_string("r\"🐕\r\n我\"", "🐕\n我");
     test_string("\"...\"q", "...");
     test_string("r\"...\"q", "...");
     test_string("r##\"...\"##q", "...");
+    test_string("r##\"a\r\nb\"##q", "a\nb");
 }
 
 #[test]
@@ -100,10 +113,21 @@ fn byte_strings() {
         "b\"contains\nnewlines\\\nescaped newlines\"",
         b"contains\nnewlinesescaped newlines",
     );
+    test_byte_string(
+        "b\"contains\r\nnewlines\\\r\nescaped newlines\"",
+        b"contains\nnewlinesescaped newlines",
+    );
     test_byte_string("br\"raw\nstring\\\nhere\"", b"raw\nstring\\\nhere");
+    test_byte_string("br\"raw\r\nstring\\\r\nhere\"", b"raw\nstring\\\nhere");
+    test_byte_string("br#\"raw\r\nstring\"#", b"raw\nstring");
+    test_byte_string("br\"\"", b"");
+    test_byte_string("br\"\r\n\"", b"\n");
+    test_byte_string("br\"\r\n\r\n\"", b"\n\n");
+    test_byte_string("br\"\r\na\r\n\"", b"\na\n");
     test_byte_string("b\"...\"q", b"...");
     test_byte_string("br\"...\"q", b"...");
     test_byte_string("br##\"...\"##q", b"...");
+    test_byte_string("br##\"a\r\nb\"##q", b"a\nb");
 }
 
 #[test]
@@ -135,10 +159,22 @@ fn c_strings() {
         "c\"contains\nnewlines\\\nescaped newlines\"",
         c"contains\nnewlinesescaped newlines",
     );
+    test_c_string(
+        "c\"contains\r\nnewlines\\\r\nescaped newlines\"",
+        c"contains\nnewlinesescaped newlines",
+    );
     test_c_string("cr\"raw\nstring\\\nhere\"", c"raw\nstring\\\nhere");
+    test_c_string("cr\"raw\r\nstring\\\r\nhere\"", c"raw\nstring\\\nhere");
+    test_c_string("cr#\"raw\r\nstring\"#", c"raw\nstring");
+    test_c_string("cr\"\"", c"");
+    test_c_string("cr\"\r\n\"", c"\n");
+    test_c_string("cr\"\r\n\r\n\"", c"\n\n");
+    test_c_string("cr\"\r\na\r\n\"", c"\na\n");
+    test_c_string("cr\"🐕\r\n我\"", c"🐕\n我");
     test_c_string("c\"...\"q", c"...");
     test_c_string("cr\"...\"", c"...");
     test_c_string("cr##\"...\"##", c"...");
+    test_c_string("cr##\"a\r\nb\"##", c"a\nb");
     test_c_string(
         r#"  c"hello\x80我叫\u{1F980}"  "#, // from the RFC
         c"hello\x80我叫\u{1F980}",
@@ -332,4 +368,61 @@ fn test_error() {
 
     let err = syn::parse_str::<LitStr>("5").unwrap_err();
     assert_eq!("expected string literal", err.to_string());
+
+    assert!(syn::parse_str::<LitStr>("r\"a\rb\"").is_err());
+    assert!(syn::parse_str::<LitStr>("r\"a\r\r\nb\"").is_err());
+    assert!(syn::parse_str::<LitStr>("r\"a\r\"").is_err());
+    assert!(syn::parse_str::<LitByteStr>("br\"a\rb\"").is_err());
+    assert!(syn::parse_str::<LitCStr>("cr\"a\rb\"").is_err());
+}
+
+#[test]
+fn test_raw_crlf_parse_file() {
+    let src = concat!(
+        "const S1: &str = r\"a\r\nb\";\r\n",
+        "const S2: &str = r#\"🐕\r\n\r\n我\"#;\r\n",
+        "const B1: &[u8] = br\"a\r\nb\";\r\n",
+        "const B2: &[u8] = br#\"\r\na\r\n\"#;\r\n",
+        "const C1: &core::ffi::CStr = cr\"a\r\nb\";\r\n",
+        "const C2: &core::ffi::CStr = cr#\"🐕\r\n我\"#;\r\n",
+    );
+
+    let file = syn::parse_file(src).unwrap();
+    let lits: Vec<&Lit> = file
+        .items
+        .iter()
+        .map(|item| match item {
+            Item::Const(item) => match &*item.expr {
+                Expr::Lit(expr) => &expr.lit,
+                other => panic!("{:?}", other),
+            },
+            other => panic!("{:?}", other),
+        })
+        .collect();
+
+    assert_eq!(lits.len(), 6);
+    match lits[0] {
+        Lit::Str(s) => assert_eq!(s.value(), "a\nb"),
+        other => panic!("{:?}", other),
+    }
+    match lits[1] {
+        Lit::Str(s) => assert_eq!(s.value(), "🐕\n\n我"),
+        other => panic!("{:?}", other),
+    }
+    match lits[2] {
+        Lit::ByteStr(b) => assert_eq!(b.value(), b"a\nb"),
+        other => panic!("{:?}", other),
+    }
+    match lits[3] {
+        Lit::ByteStr(b) => assert_eq!(b.value(), b"\na\n"),
+        other => panic!("{:?}", other),
+    }
+    match lits[4] {
+        Lit::CStr(c) => assert_eq!(*c.value(), *c"a\nb"),
+        other => panic!("{:?}", other),
+    }
+    match lits[5] {
+        Lit::CStr(c) => assert_eq!(*c.value(), *c"🐕\n我"),
+        other => panic!("{:?}", other),
+    }
 }

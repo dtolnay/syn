@@ -1356,7 +1356,28 @@ mod value {
             }
         }
 
-        let content = s.get(pounds + 1..close)?.to_owned().into_boxed_str();
+        let mut rest = s.get(pounds + 1..close)?;
+        let content = if let Some(mut cr) = rest.find('\r') {
+            let mut content = String::with_capacity(rest.len() - 1);
+            loop {
+                content.push_str(&rest[..cr]);
+                rest = &rest[cr + 1..];
+                if !rest.starts_with('\n') {
+                    // bare carriage return not allowed in raw string
+                    return None;
+                }
+                match rest.find('\r') {
+                    Some(next) => cr = next,
+                    None => break,
+                }
+            }
+            content.push_str(rest);
+            content
+        } else {
+            rest.to_owned()
+        };
+
+        let content = content.into_boxed_str();
         let suffix = s[close + 1 + pounds..].to_owned().into_boxed_str();
         Some((content, suffix))
     }
