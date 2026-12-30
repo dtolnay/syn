@@ -1419,7 +1419,7 @@ pub(crate) mod parsing {
         allow_struct: AllowStruct,
         base: Precedence,
     ) -> Result<Expr> {
-        loop {
+        while !input.is_empty() && !input.peek(Token![,]) && !input.peek(Token![;]) {
             let ahead = input.fork();
             if let Expr::Range(_) = lhs {
                 // A range cannot be the left-hand side of another binary operator.
@@ -1497,7 +1497,7 @@ pub(crate) mod parsing {
 
     #[cfg(not(feature = "full"))]
     fn parse_expr(input: ParseStream, mut lhs: Expr, base: Precedence) -> Result<Expr> {
-        loop {
+        while !input.is_empty() && !input.peek(Token![,]) && !input.peek(Token![;]) {
             let ahead = input.fork();
             if let Ok(op) = ahead.parse::<BinOp>() {
                 let precedence = Precedence::of_binop(&op);
@@ -1576,7 +1576,9 @@ pub(crate) mod parsing {
     }
 
     fn peek_precedence(input: ParseStream) -> Precedence {
-        if let Ok(op) = input.fork().parse() {
+        if input.is_empty() || input.peek(Token![,]) || input.peek(Token![;]) {
+            Precedence::MIN
+        } else if let Ok(op) = input.fork().parse() {
             Precedence::of_binop(&op)
         } else if input.peek(Token![=]) && !input.peek(Token![=>]) {
             Precedence::Assign
