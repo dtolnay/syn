@@ -1,11 +1,11 @@
 #[cfg(all(feature = "printing", feature = "full"))]
 use crate::attr::{AttrStyle, Attribute};
 #[cfg(feature = "printing")]
-use crate::expr::Expr;
+use crate::expr::{Expr, ExprLit};
 #[cfg(all(feature = "printing", feature = "full"))]
 use crate::expr::{
     ExprArray, ExprAsync, ExprAwait, ExprBlock, ExprBreak, ExprCall, ExprConst, ExprContinue,
-    ExprField, ExprForLoop, ExprGroup, ExprIf, ExprIndex, ExprInfer, ExprLit, ExprLoop, ExprMacro,
+    ExprField, ExprForLoop, ExprGroup, ExprIf, ExprIndex, ExprInfer, ExprLoop, ExprMacro,
     ExprMatch, ExprMethodCall, ExprParen, ExprPath, ExprRepeat, ExprReturn, ExprStruct, ExprTry,
     ExprTryBlock, ExprTuple, ExprUnsafe, ExprWhile, ExprYield,
 };
@@ -121,6 +121,22 @@ impl Precedence {
             Expr::Cast(_) => Precedence::Cast,
             Expr::RawAddr(_) | Expr::Reference(_) | Expr::Unary(_) => Precedence::Prefix,
 
+            Expr::Lit(ExprLit { attrs, lit }) => {
+                if is_negative_lit(lit) {
+                    Precedence::Prefix
+                } else {
+                    #[cfg(feature = "full")]
+                    {
+                        prefix_attrs(attrs)
+                    }
+                    #[cfg(not(feature = "full"))]
+                    {
+                        let _ = attrs;
+                        Precedence::Unambiguous
+                    }
+                }
+            }
+
             #[cfg(feature = "full")]
             Expr::Array(ExprArray { attrs, .. })
             | Expr::Async(ExprAsync { attrs, .. })
@@ -149,17 +165,6 @@ impl Precedence {
             | Expr::Unsafe(ExprUnsafe { attrs, .. })
             | Expr::While(ExprWhile { attrs, .. }) => prefix_attrs(attrs),
 
-            // A negative literal such as `-1` starts with a prefix `-`, so it binds like a
-            // unary expression: `-1.abs()` is `-(1.abs())`, and `(-1).abs()` needs parens.
-            #[cfg(feature = "full")]
-            Expr::Lit(ExprLit { attrs, lit }) => {
-                if is_negative_lit(lit) {
-                    Precedence::Prefix
-                } else {
-                    prefix_attrs(attrs)
-                }
-            }
-
             #[cfg(not(feature = "full"))]
             Expr::Array(_)
             | Expr::Async(_)
@@ -174,7 +179,6 @@ impl Precedence {
             | Expr::If(_)
             | Expr::Index(_)
             | Expr::Infer(_)
-            | Expr::Lit(_)
             | Expr::Loop(_)
             | Expr::Macro(_)
             | Expr::Match(_)
@@ -219,7 +223,7 @@ impl PartialOrd for Precedence {
     }
 }
 
-#[cfg(all(feature = "printing", feature = "full"))]
+#[cfg(feature = "printing")]
 fn is_negative_lit(lit: &crate::lit::Lit) -> bool {
     use crate::lit::Lit;
     let token = match lit {
