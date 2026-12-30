@@ -2703,7 +2703,14 @@ pub(crate) mod parsing {
             let begin = input.cursor();
             let mut attrs = input.call(Attribute::parse_outer)?;
             let vis: Visibility = input.parse()?;
-            let defaultness: Option<Token![default]> = input.parse()?;
+            let defaultness: Option<Token![default]> = if input.peek(Token![default])
+                && !input.peek2(Token![!])
+                && !input.peek2(Token![::])
+            {
+                Some(input.parse()?)
+            } else {
+                None
+            };
             let ahead = input.fork();
 
             let lookahead = ahead.lookahead1();
