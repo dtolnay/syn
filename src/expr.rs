@@ -4041,6 +4041,11 @@ pub(crate) mod printing {
             path::printing::print_qpath(tokens, &self.qself, &self.path, PathStyle::Expr);
             self.brace_token.surround(tokens, |tokens| {
                 self.fields.to_tokens(tokens);
+                if !self.fields.empty_or_trailing()
+                    && (self.dot2_token.is_some() || self.rest.is_some())
+                {
+                    <Token![,]>::default().to_tokens(tokens);
+                }
                 if let Some(dot2_token) = &self.dot2_token {
                     dot2_token.to_tokens(tokens);
                 } else if self.rest.is_some() {
