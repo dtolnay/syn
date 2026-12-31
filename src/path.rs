@@ -258,9 +258,13 @@ ast_struct! {
     /// The explicit Self type in a qualified path: the `T` in `<T as
     /// Display>::fmt`.
     ///
-    /// The actual path, including the trait and the associated item, is stored
-    /// separately. The `position` field represents the index of the associated
-    /// item qualified with this Self type.
+    /// In a [`TypePath`] or [`ExprPath`], the sibling `path` field contains
+    /// both the trait and the associated item. Its first `position` segments
+    /// form the trait path; the segment at index `position` is the associated
+    /// item. Without an `as` clause, `position` is zero.
+    ///
+    /// [`TypePath`]: crate::TypePath
+    /// [`ExprPath`]: crate::ExprPath
     ///
     /// ```text
     /// <Vec<T> as a::b::Trait>::AssociatedItem
