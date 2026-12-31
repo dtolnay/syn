@@ -10,10 +10,10 @@ mod snapshot;
 mod debug;
 
 use proc_macro2::{Delimiter, Group, TokenStream, TokenTree};
-use quote::{quote, ToTokens as _};
+use quote::{quote, ToTokens};
 use syn::parse::Parser;
 use syn::punctuated::Punctuated;
-use syn::{parse_quote, token, Item, Pat, PatTuple, Stmt, Token};
+use syn::{parse_quote, token, ExprClosure, Item, Pat, PatTuple, PatType, Stmt, Token};
 
 #[test]
 fn test_pat_ident() {
@@ -155,4 +155,65 @@ fn test_tuple_comma() {
         ],
     }
     ");
+}
+
+#[test]
+fn test_parenthesize_or() {
+    #[track_caller]
+    fn check<T: ToTokens>(printed: T, expected: TokenStream) {
+        assert_eq!(printed.to_token_stream().to_string(), expected.to_string());
+    }
+
+    let or: Pat = parse_quote!(A | B);
+
+    let Pat::Reference(mut reference) = parse_quote!(&_) else {
+        unreachable!()
+    };
+    *reference.pat = or.clone();
+    check(reference, quote!(&(A | B)));
+
+    let Pat::Ident(mut ident) = parse_quote!(x @ _) else {
+        unreachable!()
+    };
+    *ident.subpat.as_mut().unwrap().1 = or.clone();
+    check(ident, quote!(x @ (A | B)));
+
+    let Pat::Or(mut nested) = parse_quote!(_ | C) else {
+        unreachable!()
+    };
+    nested.cases[0] = or.clone();
+    check(nested, quote!((A | B) | C));
+
+    let mut typed: PatType = parse_quote!(_: T);
+    *typed.pat = or.clone();
+    check(typed, quote!((A | B): T));
+
+    let mut closure: ExprClosure = parse_quote!(|_, x| {});
+    closure.inputs[0] = or.clone();
+    check(closure, quote!(|(A | B), x| {}));
+
+    let Stmt::Local(mut local) = parse_quote!(let _ = x;) else {
+        unreachable!()
+    };
+    local.pat = or;
+    check(local, quote!(let (A | B) = x;));
+
+    // Already parenthesized, or in a position that permits it.
+    check::<Pat>(parse_quote!(&(A | B)), quote!(&(A | B)));
+    check::<Pat>(parse_quote!((A | B, C)), quote!((A | B, C)));
+}
+
+#[test]
+fn test_parenthesize_half_open_range_in_slice() {
+    let Pat::Slice(mut slice) = parse_quote!([_, x]) else {
+        unreachable!()
+    };
+    for (range, expected) in [
+        (quote!(1..), quote!([(1..), x])),
+        (quote!(..=1), quote!([(..=1), x])),
+        (quote!(1..=2), quote!([1..=2, x])),
+    ] {
+        slice.elems[0] = parse_quote!(#range);
+        assert_eq!(slice.to_token_stream().to_string(), expected.to_string());
+    }
 }

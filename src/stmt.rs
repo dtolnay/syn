@@ -468,6 +468,7 @@ pub(crate) mod printing {
     use crate::classify;
     use crate::expr::{self, Expr};
     use crate::fixup::FixupContext;
+    use crate::pat;
     use crate::stmt::{Block, Local, Stmt, StmtMacro};
     use crate::token;
     use proc_macro2::TokenStream;
@@ -502,7 +503,7 @@ pub(crate) mod printing {
         fn to_tokens(&self, tokens: &mut TokenStream) {
             expr::printing::outer_attrs_to_tokens(&self.attrs, tokens);
             self.let_token.to_tokens(tokens);
-            self.pat.to_tokens(tokens);
+            pat::printing::print_single(&self.pat, tokens);
             if let Some(init) = &self.init {
                 init.eq_token.to_tokens(tokens);
                 expr::printing::print_subexpression(

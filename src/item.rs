@@ -3373,6 +3373,7 @@ mod printing {
         UseGroup, UseName, UsePath, UseRename, Variadic, WhereClausePlacement,
     };
     use crate::mac::MacroDelimiter;
+    use crate::pat;
     use crate::path;
     use crate::path::printing::PathStyle;
     use crate::print::TokensOrDefault;
@@ -3910,7 +3911,7 @@ mod printing {
         fn to_tokens(&self, tokens: &mut TokenStream) {
             tokens.append_all(self.attrs.outer());
             if let Some((pat, colon)) = &self.pat {
-                pat.to_tokens(tokens);
+                pat::printing::print_single(pat, tokens);
                 colon.to_tokens(tokens);
             }
             self.dots.to_tokens(tokens);

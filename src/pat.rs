@@ -834,7 +834,7 @@ pub(crate) mod parsing {
 }
 
 #[cfg(feature = "printing")]
-mod printing {
+pub(crate) mod printing {
     use crate::attr::FilterAttrs;
     use crate::pat::{
         FieldPat, Pat, PatGuard, PatIdent, PatOr, PatParen, PatReference, PatRest, PatSlice,
@@ -842,6 +842,8 @@ mod printing {
     };
     use crate::path;
     use crate::path::printing::PathStyle;
+    use crate::punctuated::Punctuated;
+    use crate::token;
     use proc_macro2::TokenStream;
     use quote::{ToTokens, TokenStreamExt as _};
 
@@ -854,7 +856,7 @@ mod printing {
             self.ident.to_tokens(tokens);
             if let Some((at_token, subpat)) = &self.subpat {
                 at_token.to_tokens(tokens);
-                subpat.to_tokens(tokens);
+                print_single(subpat, tokens);
             }
         }
     }
@@ -874,7 +876,7 @@ mod printing {
         fn to_tokens(&self, tokens: &mut TokenStream) {
             tokens.append_all(self.attrs.outer());
             self.leading_vert.to_tokens(tokens);
-            self.cases.to_tokens(tokens);
+            print_punctuated_single(&self.cases, tokens);
         }
     }
 
@@ -894,7 +896,7 @@ mod printing {
             tokens.append_all(self.attrs.outer());
             self.and_token.to_tokens(tokens);
             self.mutability.to_tokens(tokens);
-            self.pat.to_tokens(tokens);
+            print_single(&self.pat, tokens);
         }
     }
 
@@ -911,7 +913,16 @@ mod printing {
         fn to_tokens(&self, tokens: &mut TokenStream) {
             tokens.append_all(self.attrs.outer());
             self.bracket_token.surround(tokens, |tokens| {
-                self.elems.to_tokens(tokens);
+                for pair in self.elems.pairs() {
+                    let pat = pair.value();
+                    // `[a..]` and `[..=b]` are not allowed.
+                    let needs_parens = match pat {
+                        Pat::Range(pat) => pat.start.is_none() || pat.end.is_none(),
+                        _ => false,
+                    };
+                    print_pat(pat, needs_parens, tokens);
+                    pair.punct().to_tokens(tokens);
+                }
             });
         }
     }
@@ -966,7 +977,7 @@ mod printing {
     impl ToTokens for PatType {
         fn to_tokens(&self, tokens: &mut TokenStream) {
             tokens.append_all(self.attrs.outer());
-            self.pat.to_tokens(tokens);
+            print_single(&self.pat, tokens);
             self.colon_token.to_tokens(tokens);
             self.ty.to_tokens(tokens);
         }
@@ -989,6 +1000,33 @@ mod printing {
                 colon_token.to_tokens(tokens);
             }
             self.pat.to_tokens(tokens);
+        }
+    }
+
+    // For positions that are parsed with Pat::parse_single.
+    pub(crate) fn print_single(pat: &Pat, tokens: &mut TokenStream) {
+        let needs_parens = match pat {
+            Pat::Or(_) => true,
+            _ => false,
+        };
+        print_pat(pat, needs_parens, tokens);
+    }
+
+    fn print_pat(pat: &Pat, needs_parens: bool, tokens: &mut TokenStream) {
+        if needs_parens {
+            token::Paren::default().surround(tokens, |tokens| pat.to_tokens(tokens));
+        } else {
+            pat.to_tokens(tokens);
+        }
+    }
+
+    pub(crate) fn print_punctuated_single<P: ToTokens>(
+        pats: &Punctuated<Pat, P>,
+        tokens: &mut TokenStream,
+    ) {
+        for pair in pats.pairs() {
+            print_single(pair.value(), tokens);
+            pair.punct().to_tokens(tokens);
         }
     }
 }
