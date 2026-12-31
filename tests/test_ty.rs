@@ -13,7 +13,10 @@ mod debug;
 use proc_macro2::{Delimiter, Group, Ident, Punct, Spacing, Span, TokenStream, TokenTree};
 use quote::{quote, ToTokens as _};
 use syn::punctuated::Punctuated;
-use syn::{parse_quote, token, Token, Type, TypeTuple};
+use syn::{
+    parse_quote, token, ParenthesizedGenericArguments, ReturnType, Token, Type, TypeFnPtr, TypePtr,
+    TypeReference, TypeTuple,
+};
 
 #[test]
 fn test_mut_self() {
@@ -358,7 +361,7 @@ fn test_trailing_plus() {
 #[test]
 fn test_parenthesize_pointee_bounds() {
     fn check(elem: Type, expected: &Type) {
-        let mut ty: syn::TypeReference = parse_quote!(&T);
+        let mut ty: TypeReference = parse_quote!(&T);
         *ty.elem = elem;
         let printed = ty.to_token_stream();
         assert_eq!(syn::parse2::<Type>(printed).unwrap(), *expected);
@@ -371,7 +374,7 @@ fn test_parenthesize_pointee_bounds() {
     check(parse_quote!(dyn A), &parse_quote!(&dyn A));
     check(parse_quote!((dyn A + Send)), &parse_quote!(&(dyn A + Send)));
 
-    let mut ptr: syn::TypePtr = parse_quote!(*const T);
+    let mut ptr: TypePtr = parse_quote!(*const T);
     *ptr.elem = parse_quote!(dyn A + Send);
     let expected: Type = parse_quote!(*const (dyn A + Send));
     let printed = ptr.to_token_stream();
@@ -383,13 +386,13 @@ fn test_parenthesize_return_type_bounds() {
     fn check(output: Type) {
         let paren: Type = parse_quote!((#output));
 
-        let mut ty: syn::TypeFnPtr = parse_quote!(fn() -> T);
-        ty.output = syn::ReturnType::Type(Default::default(), Box::new(output.clone()));
+        let mut ty: TypeFnPtr = parse_quote!(fn() -> T);
+        ty.output = ReturnType::Type(Default::default(), Box::new(output.clone()));
         let expected: Type = parse_quote!(fn() -> #paren);
         assert_eq!(syn::parse2::<Type>(ty.to_token_stream()).unwrap(), expected);
 
-        let mut args: syn::ParenthesizedGenericArguments = parse_quote!(() -> T);
-        args.output = syn::ReturnType::Type(Default::default(), Box::new(output));
+        let mut args: ParenthesizedGenericArguments = parse_quote!(() -> T);
+        args.output = ReturnType::Type(Default::default(), Box::new(output));
         let ty = quote!(dyn Fn #args + Send);
         let expected: Type = parse_quote!(dyn Fn() -> #paren + Send);
         assert_eq!(syn::parse2::<Type>(ty).unwrap(), expected);
