@@ -1,4 +1,5 @@
 #![allow(
+    clippy::default_trait_access,
     clippy::elidable_lifetime_names,
     clippy::needless_lifetimes,
     clippy::uninlined_format_args
