@@ -721,6 +721,7 @@ pub(crate) mod printing {
     use crate::print::TokensOrDefault;
     #[cfg(feature = "parsing")]
     use crate::spanned::Spanned;
+    use crate::ty;
     use core::cmp;
     #[cfg(feature = "parsing")]
     use proc_macro2::Span;
@@ -909,7 +910,7 @@ pub(crate) mod printing {
         arguments.paren_token.surround(tokens, |tokens| {
             arguments.inputs.to_tokens(tokens);
         });
-        arguments.output.to_tokens(tokens);
+        ty::printing::print_return_type_without_plus(&arguments.output, tokens);
     }
 
     pub(crate) fn print_qpath(
