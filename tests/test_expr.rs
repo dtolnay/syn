@@ -362,6 +362,23 @@ fn test_postfix_operator_after_cast() {
 }
 
 #[test]
+fn test_cast_to_type_with_plus() {
+    fn check(ty: Type, expected: &str) {
+        let mut cast: ExprCast = parse_quote!(x as T);
+        *cast.ty = ty;
+        let expected: Expr = syn::parse_str(expected).unwrap();
+        assert_eq!(
+            syn::parse2::<Expr>(cast.to_token_stream()).unwrap(),
+            expected,
+        );
+    }
+
+    check(parse_quote!(dyn A + Send), "x as (dyn A + Send)");
+    check(parse_quote!(impl A + 'a), "x as (impl A + 'a)");
+    check(parse_quote!(dyn A), "x as dyn A");
+}
+
+#[test]
 fn test_range_kinds() {
     syn::parse_str::<Expr>("..").unwrap();
     syn::parse_str::<Expr>("..hi").unwrap();

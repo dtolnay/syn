@@ -1131,7 +1131,7 @@ pub(crate) mod parsing {
 }
 
 #[cfg(feature = "printing")]
-mod printing {
+pub(crate) mod printing {
     use crate::attr::FilterAttrs;
     use crate::path;
     use crate::path::printing::PathStyle;
@@ -1169,7 +1169,7 @@ mod printing {
         fn to_tokens(&self, tokens: &mut TokenStream) {
             self.star_token.to_tokens(tokens);
             self.mutability.to_tokens(tokens);
-            print_pointee(&self.elem, tokens);
+            print_type_without_plus(&self.elem, tokens);
         }
     }
 
@@ -1179,7 +1179,7 @@ mod printing {
             self.and_token.to_tokens(tokens);
             self.lifetime.to_tokens(tokens);
             self.mutability.to_tokens(tokens);
-            print_pointee(&self.elem, tokens);
+            print_type_without_plus(&self.elem, tokens);
         }
     }
 
@@ -1200,7 +1200,7 @@ mod printing {
                     variadic.to_tokens(tokens);
                 }
             });
-            self.output.to_tokens(tokens);
+            print_return_type_without_plus(&self.output, tokens);
         }
     }
 
@@ -1336,8 +1336,18 @@ mod printing {
         }
     }
 
-    fn print_pointee(elem: &Type, tokens: &mut TokenStream) {
-        let needs_parens = match elem {
+    pub(crate) fn print_return_type_without_plus(output: &ReturnType, tokens: &mut TokenStream) {
+        match output {
+            ReturnType::Default => {}
+            ReturnType::Type(arrow, ty) => {
+                arrow.to_tokens(tokens);
+                print_type_without_plus(ty, tokens);
+            }
+        }
+    }
+
+    pub(crate) fn print_type_without_plus(ty: &Type, tokens: &mut TokenStream) {
+        let needs_parens = match ty {
             Type::TraitObject(TypeTraitObject { bounds, .. })
             | Type::ImplTrait(TypeImplTrait { bounds, .. }) => {
                 bounds.len() > 1 || bounds.trailing_punct()
@@ -1345,9 +1355,9 @@ mod printing {
             _ => false,
         };
         if needs_parens {
-            token::Paren::default().surround(tokens, |tokens| elem.to_tokens(tokens));
+            token::Paren::default().surround(tokens, |tokens| ty.to_tokens(tokens));
         } else {
-            elem.to_tokens(tokens);
+            ty.to_tokens(tokens);
         }
     }
 }

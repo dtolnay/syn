@@ -3222,6 +3222,7 @@ pub(crate) mod printing {
     use crate::path::printing::PathStyle;
     use crate::precedence::Precedence;
     use crate::token;
+    use crate::ty;
     #[cfg(feature = "full")]
     use crate::ty::ReturnType;
     use proc_macro2::{Literal, Span, TokenStream};
@@ -3602,7 +3603,7 @@ pub(crate) mod printing {
             );
             print_subexpression(&e.expr, left_prec < Precedence::Cast, tokens, left_fixup);
             e.as_token.to_tokens(tokens);
-            e.ty.to_tokens(tokens);
+            ty::printing::print_type_without_plus(&e.ty, tokens);
         };
 
         if needs_group {

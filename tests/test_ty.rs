@@ -378,6 +378,33 @@ fn test_parenthesize_pointee_bounds() {
 }
 
 #[test]
+fn test_parenthesize_return_type_bounds() {
+    fn check(output: Type) {
+        let paren: Type = parse_quote!((#output));
+
+        let mut ty: syn::TypeFnPtr = parse_quote!(fn() -> T);
+        ty.output = syn::ReturnType::Type(Default::default(), Box::new(output.clone()));
+        let expected: Type = parse_quote!(fn() -> #paren);
+        assert_eq!(syn::parse2::<Type>(ty.to_token_stream()).unwrap(), expected);
+
+        let mut args: syn::ParenthesizedGenericArguments = parse_quote!(() -> T);
+        args.output = syn::ReturnType::Type(Default::default(), Box::new(output));
+        let ty = quote!(dyn Fn #args + Send);
+        let expected: Type = parse_quote!(dyn Fn() -> #paren + Send);
+        assert_eq!(syn::parse2::<Type>(ty).unwrap(), expected);
+    }
+
+    check(parse_quote!(dyn A + Send));
+    check(parse_quote!(impl A + 'a));
+    #[rustfmt::skip]
+    check(parse_quote!(dyn A +));
+
+    // No parentheses needed.
+    let ty: Type = parse_quote!(fn() -> dyn A);
+    assert_eq!(ty.to_token_stream().to_string(), "fn () -> dyn A");
+}
+
+#[test]
 fn test_tuple_comma() {
     let mut expr = TypeTuple {
         attrs: Vec::new(),
