@@ -1,6 +1,7 @@
 #![allow(
     clippy::elidable_lifetime_names,
     clippy::needless_lifetimes,
+    clippy::needless_pass_by_value,
     clippy::uninlined_format_args
 )]
 
