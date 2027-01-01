@@ -760,6 +760,7 @@ pub(crate) mod parsing {
             || input.peek(Token![,])
             || input.peek(Token![;])
             || input.peek(Token![if])
+            || input.peek(Token![in])
         {
             return Ok(None);
         }
