@@ -896,7 +896,23 @@ pub(crate) mod printing {
             tokens.append_all(self.attrs.outer());
             self.and_token.to_tokens(tokens);
             self.mutability.to_tokens(tokens);
-            print_single(&self.pat, tokens);
+            // `&(mut x)` must not be printed as `&mut x`, which would be
+            // parsed back as a mutable reference pattern instead of a
+            // mutable binding.
+            let needs_parens = self.mutability.is_none()
+                && matches!(
+                    &*self.pat,
+                    Pat::Ident(PatIdent {
+                        by_ref: None,
+                        mutability: Some(_),
+                        ..
+                    })
+                );
+            if needs_parens {
+                print_pat(&self.pat, true, tokens);
+            } else {
+                print_single(&self.pat, tokens);
+            }
         }
     }
 
