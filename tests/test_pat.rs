@@ -14,7 +14,9 @@ use proc_macro2::{Delimiter, Group, TokenStream, TokenTree};
 use quote::{quote, ToTokens};
 use syn::parse::Parser;
 use syn::punctuated::Punctuated;
-use syn::{parse_quote, token, ExprClosure, Item, Pat, PatTuple, PatType, Stmt, Token};
+use syn::{
+    parse_quote, token, ExprClosure, ExprForLoop, Item, Pat, PatTuple, PatType, Stmt, Token,
+};
 
 #[test]
 fn test_pat_ident() {
@@ -102,6 +104,16 @@ fn test_ranges() {
     Pat::parse_single.parse_str("[_, (lo..), _]").unwrap();
     Pat::parse_single.parse_str("[_, (..=hi), _]").unwrap();
     Pat::parse_single.parse_str("[_, lo..=hi, _]").unwrap();
+}
+
+#[test]
+fn test_half_open_range_in_for_loop() {
+    let expr: ExprForLoop = parse_quote!(for 0.. in iter {});
+    let Pat::Range(pat) = &*expr.pat else {
+        unreachable!()
+    };
+    assert!(pat.start.is_some());
+    assert!(pat.end.is_none());
 }
 
 #[test]
