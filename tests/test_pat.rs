@@ -218,3 +218,28 @@ fn test_parenthesize_half_open_range_in_slice() {
         assert_eq!(slice.to_token_stream().to_string(), expected.to_string());
     }
 }
+
+#[test]
+fn test_parenthesize_mut_ident_in_reference() {
+    // `&(mut x)` binds a mutable `x` by value, whereas `&mut x` matches a
+    // mutable reference and binds an immutable `x`, so dropping the
+    // parentheses would change the meaning of the pattern.
+    let Pat::Reference(mut reference) = parse_quote!(&_) else {
+        unreachable!()
+    };
+    *reference.pat = parse_quote!(mut x);
+    assert_eq!(
+        reference.to_token_stream().to_string(),
+        quote!(&(mut x)).to_string()
+    );
+
+    // Already parenthesized, or unambiguous without parentheses.
+    for (pat, expected) in [
+        (quote!(&(mut x)), quote!(&(mut x))),
+        (quote!(&mut x), quote!(&mut x)),
+        (quote!(&ref mut x), quote!(&ref mut x)),
+    ] {
+        let pat: Pat = parse_quote!(#pat);
+        assert_eq!(pat.to_token_stream().to_string(), expected.to_string());
+    }
+}
